@@ -4,7 +4,7 @@ The top-level [README](../README.md) is for people who use starch. Everything fo
 
 | Where | What | Changes |
 |---|---|---|
-| [development.md](development.md) | Build, tests, CI, code layout | Kept current |
+| [development.md](development.md) | Build, tests, CI, commit messages, code layout | Kept current |
 | [decisions/](decisions/) | Decision records (ADRs): one short file per decision | Written once; a later decision replaces an earlier one |
 | [design/](design/) | Design docs for features that take more than one PR | Kept current until the feature is built, then marked implemented with what differs from the plan |
 | [roadmap.md](roadmap.md) | What comes next | Kept current |

@@ -15,6 +15,10 @@ Every change updates the docs it makes wrong, in the same commit or PR. Before y
 
 Fill in the Docs section of the PR template.
 
+## Commits
+
+Use [Conventional Commits](docs/development.md#commits-and-pull-requests) for every commit message and pull request title.
+
 ## Checks
 
 `gofmt -l .`, `go vet ./...`, `go mod tidy -diff` and `go test ./...` must pass; CI runs the tests on Linux, macOS and Windows.
