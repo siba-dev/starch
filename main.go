@@ -1,4 +1,4 @@
-// Command starch (schema-to-archive) collects XSD files and the local files they reference into one archive.
+// Command starch (schema-to-archive) is a command line tool for XSD files.
 package main
 
 import (
@@ -14,13 +14,13 @@ const (
 	exitUsage = 2 // wrong options
 )
 
-const usage = `starch saves XSD files and the local files they reference in one archive.
+const usage = `starch (schema-to-archive) is a command line tool for XSD files.
 
 Usage:
   starch --version    show the version
   starch --help       show this help (also -h)
 
-This is an early version: it cannot write archives yet.
+This version only shows its version and this help.
 `
 
 func main() {

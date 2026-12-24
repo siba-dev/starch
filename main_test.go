@@ -14,10 +14,10 @@ func TestRun(t *testing.T) {
 		stdout string // expected start of stdout; empty means no output
 		stderr string // the same for stderr
 	}{
-		{"short help", []string{"-h"}, exitOK, "starch saves XSD files", ""},
-		{"help", []string{"--help"}, exitOK, "starch saves XSD files", ""},
+		{"short help", []string{"-h"}, exitOK, "starch (schema-to-archive)", ""},
+		{"help", []string{"--help"}, exitOK, "starch (schema-to-archive)", ""},
 		{"version", []string{"--version"}, exitOK, "starch " + version() + "\n", ""},
-		{"no arguments", nil, exitUsage, "", "starch saves XSD files"},
+		{"no arguments", nil, exitUsage, "", "starch (schema-to-archive)"},
 		{"unknown argument", []string{"--bogus"}, exitUsage, "", `starch: unknown argument "--bogus"`},
 	}
 	for _, tt := range tests {
