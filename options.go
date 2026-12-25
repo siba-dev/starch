@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -22,6 +23,7 @@ type options struct {
 	help, version bool
 	schema        string
 	output        string
+	format        archive.Format
 	base          string
 	mode          string
 	allowMissing  bool
@@ -33,6 +35,7 @@ type options struct {
 func parseOptions(args []string) (options, error) {
 	var o options
 	var schemas []string
+	format := string(archive.Zip)
 	total := len(args)
 	for len(args) > 0 {
 		arg := args[0]
@@ -61,6 +64,8 @@ func parseOptions(args []string) (options, error) {
 			flag = &o.version
 		case "-o", "--output":
 			text = &o.output
+		case "--format":
+			text = &format
 		case "-b", "--base":
 			text = &o.base
 		case modeTree, modeExact, modeFlat, modeFocused:
@@ -106,26 +111,34 @@ func parseOptions(args []string) (options, error) {
 		return o, fmt.Errorf("only one schema can be given, not %d", len(schemas))
 	}
 	o.schema = schemas[0]
-	if o.output == "" {
-		o.output = defaultOutput(o.schema)
-	}
+	o.format = archive.Format(strings.ToLower(format))
 	switch {
-	case !archive.Supported(o.output):
-		return o, fmt.Errorf("the archive %q must end in .zip, .tar.gz or .tgz", o.output)
+	case o.format != archive.Zip && o.format != archive.TarGz:
+		return o, fmt.Errorf("unknown format %q, use zip or tar.gz", format)
+	case o.output != "" && os.IsPathSeparator(o.output[len(o.output)-1]):
+		return o, fmt.Errorf("the archive %q is a folder, not a file name", o.output)
 	case o.mode == modeFlat && o.base != "":
 		return o, errors.New("--base cannot be combined with --flat, which keeps no folders")
 	case o.mode == "":
 		o.mode = modeTree
 	}
+	o.output = outputName(o.output, o.schema, o.format)
 	return o, nil
 }
 
-// defaultOutput names a zip archive in the current folder after the schema,
-// with .zip instead of its ending.
-func defaultOutput(schema string) string {
-	name := filepath.Base(schema)
-	if stem := strings.TrimSuffix(name, filepath.Ext(name)); stem != "" {
-		name = stem
+// outputName returns the archive's name. A given name with an extension stays as
+// it is. Otherwise the format decides the extension, and without a given name
+// the archive is named after the schema, in the current folder.
+func outputName(given, schema string, format archive.Format) string {
+	if filepath.Ext(given) != "" {
+		return given
 	}
-	return name + ".zip"
+	name := given
+	if name == "" {
+		name = filepath.Base(schema)
+		if stem := strings.TrimSuffix(name, filepath.Ext(name)); stem != "" {
+			name = stem
+		}
+	}
+	return name + "." + string(format)
 }

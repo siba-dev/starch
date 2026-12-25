@@ -28,9 +28,11 @@ Usage:
   starch SCHEMA [options]
 
 Options:
-  -o, --output FILE   archive to write, ending in .zip, .tar.gz or .tgz
-                      (default: the schema's name with .zip instead of its
-                      ending, in the current folder)
+  -o, --output FILE   archive to write; without an extension, it gets the one
+                      of the format (default: named after the schema, in the
+                      current folder)
+      --format FORMAT zip (default) or tar.gz; the name given with -o does not
+                      change the format
   -b, --base DIR      folder that becomes the top of the archive
                       (default: the deepest folder that contains all files);
                       not allowed with --flat
@@ -109,7 +111,7 @@ func save(o options, p printer) (count int, ok bool) {
 		}
 		entries = append(entries, archive.Entry{Name: names[f], Data: data})
 	}
-	if err := archive.Write(o.output, entries, o.force); err != nil {
+	if err := archive.Write(o.output, o.format, entries, o.force); err != nil {
 		p.print("", err)
 		return 0, false
 	}

@@ -72,12 +72,16 @@ func unpack(t *testing.T, name string) map[string]string {
 		files[name] = string(data)
 		names = append(names, name)
 	}
-	if strings.HasSuffix(name, ".zip") {
-		z, err := zip.OpenReader(name)
+	// The name does not tell the format, so look at the content.
+	raw, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.HasPrefix(raw, []byte("PK")) {
+		z, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer z.Close()
 		for _, f := range z.File {
 			r, err := f.Open()
 			if err != nil {
@@ -86,12 +90,7 @@ func unpack(t *testing.T, name string) map[string]string {
 			add(f.Name, r)
 		}
 	} else {
-		f, err := os.Open(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer f.Close()
-		z, err := gzip.NewReader(f)
+		z, err := gzip.NewReader(bytes.NewReader(raw))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -380,7 +379,7 @@ func TestTarGz(t *testing.T) {
 	files := map[string]string{"order.xsd": xsd(long), long: xsd("../order.xsd")}
 	inFolder(t, files)
 	for _, name := range []string{"out.tar.gz", "out.tgz"} {
-		starch(t, exitOK, "order.xsd", "-o", name)
+		starch(t, exitOK, "order.xsd", "--format", "tar.gz", "-o", name)
 		got := unpack(t, name)
 		checkFiles(t, got, files)
 		checkReferences(t, got)
@@ -489,5 +488,18 @@ func TestDefaultArchive(t *testing.T) {
 	stderr := starch(t, exitFailed, "orders/order.xsd")
 	if want := "starch: order.zip already exists, use --force to replace it\n"; stderr != want {
 		t.Errorf("stderr = %q, want %q", stderr, want)
+	}
+}
+
+// Only --format decides the format, whatever the archive is called.
+func TestFormatIgnoresName(t *testing.T) {
+	inFolder(t, map[string]string{"order.xsd": xsd()})
+	starch(t, exitOK, "order.xsd", "-o", "a.tar.gz")
+	starch(t, exitOK, "order.xsd", "-o", "b.zip", "--format", "tar.gz")
+	for name, start := range map[string]string{"a.tar.gz": "PK", "b.zip": "\x1f\x8b"} {
+		checkFiles(t, unpack(t, name), map[string]string{"order.xsd": xsd()})
+		if data, _ := os.ReadFile(name); !strings.HasPrefix(string(data), start) {
+			t.Errorf("%s has the wrong format", name)
+		}
 	}
 }

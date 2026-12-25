@@ -27,21 +27,14 @@ type Entry struct {
 // same archive. It is the earliest one that zip can store.
 var modified = time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)
 
-// writer returns the function that writes the format the ending of name stands
-// for, or nil if there is none.
-func writer(name string) func(io.Writer, []Entry) error {
-	name = strings.ToLower(name)
-	switch {
-	case strings.HasSuffix(name, ".zip"):
-		return writeZip
-	case strings.HasSuffix(name, ".tar.gz"), strings.HasSuffix(name, ".tgz"):
-		return writeTarGz
-	}
-	return nil
-}
+// A Format is a kind of archive. Its value is also the usual file extension,
+// without the dot.
+type Format string
 
-// Supported reports whether name ends in .zip, .tar.gz or .tgz.
-func Supported(name string) bool { return writer(name) != nil }
+const (
+	Zip   Format = "zip"
+	TarGz Format = "tar.gz"
+)
 
 // Check returns an error if Write would not be allowed to write name.
 func Check(name string, force bool) error {
@@ -59,13 +52,18 @@ func Check(name string, force bool) error {
 	return nil
 }
 
-// Write saves the entries, sorted by name, in a new archive. Its name must be
-// Supported and picks the format. Write uses a temporary file next to it first,
-// so a failure leaves no partial archive and keeps an existing one.
-func Write(name string, entries []Entry, force bool) (err error) {
-	write := writer(name)
-	if write == nil {
-		return fmt.Errorf("%s is not a supported archive type", name)
+// Write saves the entries, sorted by name, in a new archive. It writes to a
+// temporary file next to it first, so a failure leaves no partial archive and
+// keeps an existing one.
+func Write(name string, format Format, entries []Entry, force bool) (err error) {
+	var write func(io.Writer, []Entry) error
+	switch format {
+	case Zip:
+		write = writeZip
+	case TarGz:
+		write = writeTarGz
+	default:
+		return fmt.Errorf("unknown archive format %q", format)
 	}
 	entries = slices.SortedFunc(slices.Values(entries), func(a, b Entry) int {
 		return strings.Compare(a.Name, b.Name)

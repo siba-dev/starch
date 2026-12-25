@@ -11,12 +11,13 @@ starch (schema-to-archive) takes an XSD file, follows its references to other lo
 
 ```
 starch order.xsd                 # writes order.zip
-starch order.xsd -o out.tar.gz
+starch order.xsd --format tar.gz # writes order.tar.gz
 ```
 
 | Option | Meaning |
 |---|---|
-| `-o`, `--output FILE` | Archive to write, ending in `.zip`, `.tar.gz` or `.tgz` (default: the schema's name with `.zip` instead of its ending, in the current folder) |
+| `-o`, `--output FILE` | Archive to write. Without an extension, it gets the one of the format; a given extension stays as it is. Default: named after the schema, in the current folder |
+| `--format FORMAT` | `zip` (default) or `tar.gz`. Only this option decides the format, not the archive's name |
 | `-b`, `--base DIR` | Folder that becomes the top of the archive (default: the deepest folder that contains all files). Not allowed with `--flat` |
 | `--tree` | Keep the folders and fix paths that would break (default) |
 | `--exact` | Keep the folders and never change a file |
