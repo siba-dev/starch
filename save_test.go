@@ -149,7 +149,7 @@ func TestTree(t *testing.T) {
 		"project/common/other.xsd": xsd(), // not referenced
 	}
 	inFolder(t, files)
-	starch(t, exitOK, "project/orders/order.xsd", "project/common/c.xsd", "project/orders/order.xsd", "-o", "out.zip")
+	starch(t, exitOK, "project/orders/order.xsd", "-o", "out.zip")
 
 	want := map[string]string{}
 	for name, content := range files {
@@ -162,7 +162,7 @@ func TestTree(t *testing.T) {
 	checkReferences(t, got)
 
 	// The same input gives the same archive.
-	starch(t, exitOK, "project/common/c.xsd", "project/orders/order.xsd", "-o", "again.zip")
+	starch(t, exitOK, "project/orders/order.xsd", "-o", "again.zip")
 	first, _ := os.ReadFile("out.zip")
 	again, _ := os.ReadFile("again.zip")
 	if !bytes.Equal(first, again) {

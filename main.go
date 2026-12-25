@@ -1,5 +1,5 @@
-// Command starch (schema-to-archive) saves XSD files and the local files they
-// reference in one archive.
+// Command starch (schema-to-archive) saves an XSD file and the local files it
+// references in one archive.
 package main
 
 import (
@@ -21,11 +21,11 @@ const (
 	exitUsage  = 2 // wrong options
 )
 
-const usage = `starch (schema-to-archive) saves XSD files and the local files they reference
+const usage = `starch (schema-to-archive) saves an XSD file and the local files it references
 in one archive.
 
 Usage:
-  starch SCHEMA... -o FILE [options]
+  starch SCHEMA -o FILE [options]
 
 Options:
   -o, --output FILE   archive to write, ending in .zip (required)
@@ -81,7 +81,7 @@ func save(o options, p printer) (count int, ok bool) {
 		return 0, false
 	}
 
-	collected := collect.Files(o.schemas, o.allowMissing)
+	collected := collect.Files(o.schema, o.allowMissing)
 	p.problems("warning: ", collected.Warnings)
 	p.problems("", collected.Errors)
 	if len(collected.Errors) > 0 {

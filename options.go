@@ -9,27 +9,28 @@ import (
 // options is a parsed command line.
 type options struct {
 	help, version bool
-	schemas       []string
+	schema        string
 	output        string
 	base          string
 	allowMissing  bool
 	force         bool
 }
 
-// parseOptions reads the command line. Options and schemas can come in any
-// order, and everything after "--" is a schema.
+// parseOptions reads the command line. Options and the schema can come in any
+// order, and nothing after "--" is an option.
 func parseOptions(args []string) (options, error) {
 	var o options
+	var schemas []string
 	total := len(args)
 	for len(args) > 0 {
 		arg := args[0]
 		args = args[1:]
 		if arg == "--" {
-			o.schemas = append(o.schemas, args...)
+			schemas = append(schemas, args...)
 			break
 		}
 		if !strings.HasPrefix(arg, "-") {
-			o.schemas = append(o.schemas, arg)
+			schemas = append(schemas, arg)
 			continue
 		}
 
@@ -83,12 +84,15 @@ func parseOptions(args []string) (options, error) {
 			return o, errors.New("--version cannot be combined with anything else")
 		}
 		return o, nil
-	case len(o.schemas) == 0:
+	case len(schemas) == 0:
 		return o, errors.New("no schema given")
+	case len(schemas) > 1:
+		return o, fmt.Errorf("only one schema can be given, not %d", len(schemas))
 	case o.output == "":
 		return o, errors.New("no archive given, use -o FILE")
 	case !strings.HasSuffix(strings.ToLower(o.output), ".zip"):
 		return o, fmt.Errorf("the archive %q must end in .zip", o.output)
 	}
+	o.schema = schemas[0]
 	return o, nil
 }

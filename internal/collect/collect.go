@@ -1,4 +1,4 @@
-// Package collect follows the references in XSD files and gathers the files
+// Package collect follows the references in an XSD file and gathers the files
 // they lead to.
 package collect
 
@@ -35,26 +35,24 @@ type Problem struct {
 
 // A Result is what Files gathered.
 type Result struct {
-	Files    []*File // the main schemas first
+	Files    []*File // the main schema first
 	Warnings []Problem
 	Errors   []Problem // if there are any, Files is incomplete
 }
 
-// Files gathers the main schemas and every local file they reference, directly
+// Files gathers the main schema and every local file it references, directly
 // or not. It keeps going after an error, to report all of them at once.
-func Files(mains []string, allowMissing bool) Result {
+func Files(main string, allowMissing bool) Result {
 	c := collector{names: names{}, files: map[string]*File{}}
-	for _, main := range mains {
-		p, err := c.names.absolute(main)
-		if err == nil {
-			_, err = os.Stat(p)
-		}
-		if err != nil {
-			c.Errors = append(c.Errors, Problem{Path: main, Text: reason(err)})
-			continue
-		}
-		c.add(p)
+	p, err := c.names.absolute(main)
+	if err == nil {
+		_, err = os.Stat(p)
 	}
+	if err != nil {
+		c.Errors = append(c.Errors, Problem{Path: main, Text: reason(err)})
+		return c.Result
+	}
+	c.add(p)
 	// add appends to Files while this loop runs.
 	for i := 0; i < len(c.Files); i++ {
 		c.follow(c.Files[i], allowMissing)
