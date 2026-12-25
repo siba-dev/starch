@@ -28,9 +28,8 @@ Usage:
   starch SCHEMA [options]
 
 Options:
-  -o, --output FILE   archive to write; without an extension, it gets the one
-                      of the format (default: named after the schema, in the
-                      current folder)
+  -o, --output FILE   archive to write, exactly as named here (default: named
+                      after the schema and the format, in the current folder)
       --format FORMAT zip (default) or tar.gz; the name given with -o does not
                       change the format
   -b, --base DIR      folder that becomes the top of the archive

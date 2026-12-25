@@ -122,23 +122,18 @@ func parseOptions(args []string) (options, error) {
 	case o.mode == "":
 		o.mode = modeTree
 	}
-	o.output = outputName(o.output, o.schema, o.format)
+	if o.output == "" {
+		o.output = defaultOutput(o.schema, o.format)
+	}
 	return o, nil
 }
 
-// outputName returns the archive's name. A given name with an extension stays as
-// it is. Otherwise the format decides the extension, and without a given name
-// the archive is named after the schema, in the current folder.
-func outputName(given, schema string, format archive.Format) string {
-	if filepath.Ext(given) != "" {
-		return given
-	}
-	name := given
-	if name == "" {
-		name = filepath.Base(schema)
-		if stem := strings.TrimSuffix(name, filepath.Ext(name)); stem != "" {
-			name = stem
-		}
+// defaultOutput names the archive after the schema, in the current folder, with
+// the format as its extension.
+func defaultOutput(schema string, format archive.Format) string {
+	name := filepath.Base(schema)
+	if stem := strings.TrimSuffix(name, filepath.Ext(name)); stem != "" {
+		name = stem
 	}
 	return name + "." + string(format)
 }

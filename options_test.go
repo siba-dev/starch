@@ -26,7 +26,7 @@ func TestParseOptions(t *testing.T) {
 	}
 }
 
-func TestOutputName(t *testing.T) {
+func TestOutput(t *testing.T) {
 	for _, tt := range []struct {
 		schema string
 		args   []string
@@ -40,8 +40,8 @@ func TestOutputName(t *testing.T) {
 		{"order.v2", nil, "order.zip"},
 		{"order", nil, "order.zip"},
 		{".xsd", nil, ".xsd.zip"},
-		{"order.xsd", []string{"-o", "out"}, "out.zip"},
-		{"order.xsd", []string{"-o", "v1.0/out", "--format=TAR.GZ"}, "v1.0/out.tar.gz"},
+		{"order.xsd", []string{"-o", "out"}, "out"},
+		{"order.xsd", []string{"-o", "v1.0/out", "--format=TAR.GZ"}, "v1.0/out"},
 		{"order.xsd", []string{"-o", "out.tar.gz"}, "out.tar.gz"},
 		{"order.xsd", []string{"-o", "out.zip", "--format", "tar.gz"}, "out.zip"},
 		{"order.xsd", []string{"-o", "out.bin"}, "out.bin"},

@@ -496,7 +496,9 @@ func TestFormatIgnoresName(t *testing.T) {
 	inFolder(t, map[string]string{"order.xsd": xsd()})
 	starch(t, exitOK, "order.xsd", "-o", "a.tar.gz")
 	starch(t, exitOK, "order.xsd", "-o", "b.zip", "--format", "tar.gz")
-	for name, start := range map[string]string{"a.tar.gz": "PK", "b.zip": "\x1f\x8b"} {
+	starch(t, exitOK, "order.xsd", "-o", "plain")
+	checkMissing(t, "plain.zip")
+	for name, start := range map[string]string{"a.tar.gz": "PK", "b.zip": "\x1f\x8b", "plain": "PK"} {
 		checkFiles(t, unpack(t, name), map[string]string{"order.xsd": xsd()})
 		if data, _ := os.ReadFile(name); !strings.HasPrefix(string(data), start) {
 			t.Errorf("%s has the wrong format", name)
