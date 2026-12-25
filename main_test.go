@@ -18,7 +18,16 @@ func TestRun(t *testing.T) {
 		{"help", []string{"--help"}, exitOK, "starch (schema-to-archive)", ""},
 		{"version", []string{"--version"}, exitOK, "starch " + version() + "\n", ""},
 		{"no arguments", nil, exitUsage, "", "starch (schema-to-archive)"},
-		{"unknown argument", []string{"--bogus"}, exitUsage, "", `starch: unknown argument "--bogus"`},
+		{"help with a schema", []string{"a.xsd", "-h"}, exitOK, "starch (schema-to-archive)", ""},
+		{"version with extra", []string{"--version", "extra"}, exitUsage, "", "starch: --version cannot be combined"},
+		{"unknown option", []string{"--bogus"}, exitUsage, "", `starch: unknown option "--bogus"`},
+		{"value for a flag", []string{"--force=yes"}, exitUsage, "", "starch: --force takes no value"},
+		{"no value", []string{"a.xsd", "-o"}, exitUsage, "", "starch: -o needs a value"},
+		{"empty base", []string{"a.xsd", "--base="}, exitUsage, "", "starch: --base needs a value"},
+		{"no schema", []string{"-o", "a.zip"}, exitUsage, "", "starch: no schema given"},
+		{"two schemas", []string{"a.xsd", "b.xsd", "-o", "a.zip"}, exitUsage, "", "starch: only one schema can be given"},
+		{"no archive", []string{"a.xsd"}, exitUsage, "", "starch: no archive given"},
+		{"other archive type", []string{"a.xsd", "-o", "a.rar"}, exitUsage, "", `starch: the archive "a.rar" must end in .zip`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
