@@ -15,9 +15,12 @@ starch order.xsd -o order.zip
 
 | Option | Meaning |
 |---|---|
-| `-o`, `--output FILE` | Archive to write, ending in `.zip` (required) |
-| `-b`, `--base DIR` | Folder that becomes the top of the archive (default: the deepest folder that contains all files) |
+| `-o`, `--output FILE` | Archive to write, ending in `.zip`, `.tar.gz` or `.tgz` (required) |
+| `-b`, `--base DIR` | Folder that becomes the top of the archive (default: the deepest folder that contains all files). Not allowed with `--flat` |
 | `--tree` | Keep the folders and fix paths that would break (default) |
+| `--exact` | Keep the folders and never change a file |
+| `--flat` | Put all files in one folder |
+| `--focused` | Put the main schema at the top and everything else in `includes/` |
 | `--allow-missing` | Write the archive even if referenced files are missing |
 | `--force` | Replace an existing archive |
 | `--version` | Show the version |

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"archive/tar"
 	"archive/zip"
 	"bytes"
+	"compress/gzip"
 	"io"
 	"net/url"
 	"os"
@@ -60,24 +62,50 @@ func starch(t *testing.T, code int, args ...string) string {
 // unpack returns the files in an archive.
 func unpack(t *testing.T, name string) map[string]string {
 	t.Helper()
-	z, err := zip.OpenReader(name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer z.Close()
 	files := map[string]string{}
 	var names []string
-	for _, f := range z.File {
-		r, err := f.Open()
-		if err != nil {
-			t.Fatal(err)
-		}
+	add := func(name string, r io.Reader) {
 		data, err := io.ReadAll(r)
 		if err != nil {
 			t.Fatal(err)
 		}
-		files[f.Name] = string(data)
-		names = append(names, f.Name)
+		files[name] = string(data)
+		names = append(names, name)
+	}
+	if strings.HasSuffix(name, ".zip") {
+		z, err := zip.OpenReader(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer z.Close()
+		for _, f := range z.File {
+			r, err := f.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			add(f.Name, r)
+		}
+	} else {
+		f, err := os.Open(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		z, err := gzip.NewReader(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := tar.NewReader(z)
+		for {
+			header, err := r.Next()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			add(header.Name, r)
+		}
 	}
 	if !slices.IsSorted(names) || len(files) != len(names) {
 		t.Errorf("entries = %q, want them sorted and each one once", names)
@@ -345,4 +373,109 @@ func TestExistingArchive(t *testing.T) {
 	if left, _ := filepath.Glob("*.tmp"); len(left) > 0 {
 		t.Errorf("temporary files left: %q", left)
 	}
+}
+
+func TestTarGz(t *testing.T) {
+	long := strings.Repeat("long", 30) + "/ü.xsd" // does not fit in a plain tar header
+	files := map[string]string{"order.xsd": xsd(long), long: xsd("../order.xsd")}
+	inFolder(t, files)
+	for _, name := range []string{"out.tar.gz", "out.tgz"} {
+		starch(t, exitOK, "order.xsd", "-o", name)
+		got := unpack(t, name)
+		checkFiles(t, got, files)
+		checkReferences(t, got)
+	}
+	first, _ := os.ReadFile("out.tar.gz")
+	again, _ := os.ReadFile("out.tgz")
+	if !bytes.Equal(first, again) {
+		t.Error("the same input gave another archive")
+	}
+}
+
+func TestExact(t *testing.T) {
+	files := map[string]string{
+		"orders/order.xsd": xsd("../common/types.xsd", "https://example.com/a.xsd"),
+		"common/types.xsd": "\xEF\xBB\xBF" + strings.ReplaceAll(xsd("./more.xsd"), "\n", "\r\n"),
+		"common/more.xsd":  xsd(),
+	}
+	inFolder(t, files)
+	starch(t, exitOK, "orders/order.xsd", "--exact", "-o", "out.zip")
+	checkFiles(t, unpack(t, "out.zip"), files)
+}
+
+func TestExactStopsAtBrokenPaths(t *testing.T) {
+	inFolder(t, map[string]string{
+		"project/orders/order.xsd": xsd("../common/types.xsd", "../../project/common/types.xsd"),
+		"project/common/types.xsd": xsd(`..\orders\order.xsd`),
+	})
+	stderr := starch(t, exitFailed, "project/orders/order.xsd", "--exact", "-o", "out.zip")
+	want := "starch: " + filepath.FromSlash("project/orders/order.xsd") + ":3: ../../project/common/types.xsd would break after unpacking\n" +
+		"starch: " + filepath.FromSlash("project/common/types.xsd") + `:2: ..\orders\order.xsd would break after unpacking` + "\n" +
+		"starch: --exact never changes a path, use --tree or --flat to fix them\n"
+	if stderr != want {
+		t.Errorf("stderr = %q, want %q", stderr, want)
+	}
+	checkMissing(t, "out.zip")
+
+	// With a higher base, only the path with backslashes breaks.
+	stderr = starch(t, exitFailed, "project/orders/order.xsd", "--exact", "--base", ".", "-o", "out.zip")
+	if strings.Contains(stderr, "order.xsd:3:") || !strings.Contains(stderr, "types.xsd:2:") {
+		t.Errorf("stderr = %q, want only types.xsd:2", stderr)
+	}
+}
+
+func TestFlat(t *testing.T) {
+	inFolder(t, map[string]string{
+		"orders/order.xsd": xsd("../a/types.xsd", "../b/Types.xsd", "../c/types.xsd", "../c/types_2.xsd"),
+		"a/types.xsd":      xsd("../orders/order.xsd", "deep/order.xsd"),
+		"a/deep/order.xsd": xsd("../types.xsd"),
+		"b/Types.xsd":      xsd("../c/types.xsd"),
+		"c/types.xsd":      xsd("types_2.xsd"),
+		"c/types_2.xsd":    xsd("types.xsd"), // a real name, not a number
+	})
+	starch(t, exitOK, "orders/order.xsd", "--flat", "-o", "out.zip")
+	got := unpack(t, "out.zip")
+	checkFiles(t, got, map[string]string{
+		"order.xsd":   xsd("types.xsd", "Types_3.xsd", "types_4.xsd", "types_2.xsd"),
+		"types.xsd":   xsd("order.xsd", "order_2.xsd"),
+		"order_2.xsd": xsd("types.xsd"),
+		"Types_3.xsd": xsd("types_4.xsd"),
+		"types_4.xsd": xsd("types_2.xsd"),
+		"types_2.xsd": xsd("types_4.xsd"),
+	})
+	checkReferences(t, got)
+}
+
+func TestFocused(t *testing.T) {
+	inFolder(t, map[string]string{
+		"project/orders/order.xsd":    xsd("../common/types.xsd", "../common/sub/item.xsd"),
+		"project/common/types.xsd":    xsd("sub/item.xsd", "../orders/order.xsd"),
+		"project/common/sub/item.xsd": xsd("../types.xsd"),
+		"alone.xsd":                   xsd("alone.xsd"),
+		"includes":                    xsd("alone.xsd"),
+	})
+	starch(t, exitOK, "project/orders/order.xsd", "--focused", "-o", "out.zip")
+	got := unpack(t, "out.zip")
+	checkFiles(t, got, map[string]string{
+		"order.xsd":             xsd("includes/types.xsd", "includes/sub/item.xsd"),
+		"includes/types.xsd":    xsd("sub/item.xsd", "../order.xsd"),
+		"includes/sub/item.xsd": xsd("../types.xsd"),
+	})
+	checkReferences(t, got)
+
+	starch(t, exitOK, "project/orders/order.xsd", "--focused", "--base", "project", "-o", "base.zip")
+	got = unpack(t, "base.zip")
+	checkFiles(t, got, map[string]string{
+		"order.xsd":                    xsd("includes/common/types.xsd", "includes/common/sub/item.xsd"),
+		"includes/common/types.xsd":    xsd("sub/item.xsd", "../../order.xsd"),
+		"includes/common/sub/item.xsd": xsd("../types.xsd"),
+	})
+	checkReferences(t, got)
+
+	starch(t, exitOK, "alone.xsd", "--focused", "-o", "alone.zip")
+	checkFiles(t, unpack(t, "alone.zip"), map[string]string{"alone.xsd": xsd("alone.xsd")})
+
+	// A file and a folder cannot share a name.
+	starch(t, exitFailed, "includes", "--focused", "-o", "includes.zip")
+	checkMissing(t, "includes.zip")
 }

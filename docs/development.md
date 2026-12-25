@@ -36,6 +36,6 @@ Mark a breaking change with `!` before the colon, such as `feat!: rename --base`
 | `internal/schema/` | Find references in an XSD and rewrite their paths, in any supported encoding |
 | `internal/collect/` | Follow references and gather the files |
 | `internal/layout/` | Decide names and paths in the archive |
-| `internal/archive/` | Write the zip archive |
+| `internal/archive/` | Write zip and tar.gz archives |
 | `docs/` | Developer docs: this file, decision records, design docs and the roadmap (see [docs/README.md](README.md)) |
 | `CLAUDE.md`, `.github/pull_request_template.md` | The rule that every change updates the docs it makes wrong, for Claude and for PRs (see [Keeping the docs current](README.md#keeping-the-docs-current)) |
