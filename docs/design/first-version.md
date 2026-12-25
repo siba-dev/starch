@@ -1,6 +1,12 @@
 # The first version
 
-Status: in progress (see the [roadmap](../roadmap.md))
+Status: implemented in `v0.1.0`
+
+What differs from the original plan (the text below describes what was built):
+
+- starch takes one schema, not several.
+- `-o` is optional.
+- `--format` picks the archive format, not the ending of the archive's name.
 
 starch takes an XSD file, follows its references to other local files, and saves everything in one archive.
 
@@ -77,7 +83,8 @@ The same input always gives the same archive: entries are sorted and carry a fix
 
 | Path | Job |
 |---|---|
-| `main.go` | Options, messages and exit codes |
+| `main.go` | The run from schema to archive, help text, messages and exit codes |
+| `options.go` | Parse the command line |
 | `internal/schema/` | Find references in an XSD and rewrite their paths |
 | `internal/collect/` | Follow references and gather the files |
 | `internal/layout/` | Decide names and paths for each mode |

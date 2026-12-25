@@ -17,7 +17,7 @@ The top-level [README](../README.md) is for people who use starch. Everything fo
 
 ## Design docs
 
-- [The first version](design/first-version.md) (in progress)
+- [The first version](design/first-version.md) (implemented)
 
 ## Rules of thumb
 
