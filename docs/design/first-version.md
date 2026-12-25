@@ -2,11 +2,11 @@
 
 Status: in progress (see the [roadmap](../roadmap.md))
 
-starch takes one or more XSD files, follows their references to other local files, and saves everything in one archive.
+starch takes an XSD file, follows its references to other local files, and saves everything in one archive.
 
 ```
 starch order.xsd -o order.zip
-starch order.xsd invoice.xsd -o schemas.tar.gz --flat
+starch order.xsd -o schemas.tar.gz --flat
 ```
 
 | Option | Meaning |
@@ -16,7 +16,7 @@ starch order.xsd invoice.xsd -o schemas.tar.gz --flat
 | `--tree` | Keep the folders and fix paths that would break (default) |
 | `--exact` | Keep the folders and never change a file |
 | `--flat` | Put all files in one folder |
-| `--focused` | Put the main schemas at the top and everything else in `includes/` |
+| `--focused` | Put the main schema at the top and everything else in `includes/` |
 | `--allow-missing` | Write the archive even if referenced files are missing |
 | `--force` | Replace an existing archive |
 | `--version`, `-h`, `--help` | Show the version or help |
@@ -37,7 +37,7 @@ The mode decides where files go and whether starch may edit the paths inside the
 - **`tree`** keeps the folders, starting at the base folder. It rewrites absolute paths, `file:` URLs and paths with backslashes.
 - **`exact`** uses the same folders and keeps every file byte for byte. If a path would break after unpacking, it stops, lists those paths and suggests `tree` or `flat`.
 - **`flat`** puts all files in one folder. If two different files share a name, ignoring case, the second becomes `types_2.xsd` and its references follow.
-- **`focused`** puts the schemas named on the command line at the top and all others in `includes/`. Inside `includes/` they keep their folders, starting at the deepest folder that contains them all. Main schemas that share a name are numbered as in `flat`.
+- **`focused`** puts the schema named on the command line at the top and all others in `includes/`. Inside `includes/` they keep their folders, starting at the deepest folder that contains them all.
 
 When a path is rewritten, only the `schemaLocation` value changes. Comments, formatting and encoding stay as they were.
 
@@ -52,7 +52,7 @@ starch project/orders/order.xsd --base project -o order.zip
 - **Without `--base`:** starch uses the deepest folder that contains all the files.
 - **Files outside the base:** starch stops, lists them and writes nothing.
 - **With `--flat`:** `--base` is an error, because there are no folders to keep.
-- **With `--focused`:** the main schemas still go to the top. The others keep their path from the base folder inside `includes/`.
+- **With `--focused`:** the main schema still goes to the top. The others keep their path from the base folder inside `includes/`.
 - **References:** `--base` does not change how they are found. They are always resolved from the file that contains them.
 
 ## References and errors

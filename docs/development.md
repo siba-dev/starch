@@ -31,8 +31,11 @@ Mark a breaking change with `!` before the colon, such as `feat!: rename --base`
 
 | Path | What |
 |---|---|
-| `main.go` | Options, messages and exit codes |
+| `main.go` | The run from schema to archive, help text, messages and exit codes |
+| `options.go` | Parse the command line |
+| `internal/schema/` | Find references in an XSD and rewrite their paths, in any supported encoding |
+| `internal/collect/` | Follow references and gather the files |
+| `internal/layout/` | Decide names and paths in the archive |
+| `internal/archive/` | Write the zip archive |
 | `docs/` | Developer docs: this file, decision records, design docs and the roadmap (see [docs/README.md](README.md)) |
 | `CLAUDE.md`, `.github/pull_request_template.md` | The rule that every change updates the docs it makes wrong, for Claude and for PRs (see [Keeping the docs current](README.md#keeping-the-docs-current)) |
-
-The packages planned for the first version are in its [design doc](design/first-version.md#code). Add each one to this table when it is built.
