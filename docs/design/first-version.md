@@ -11,7 +11,7 @@ starch order.xsd -o schemas.tar.gz --flat
 
 | Option | Meaning |
 |---|---|
-| `-o`, `--output FILE` | Archive to write, required. The ending picks the format: `.zip`, `.tar.gz` or `.tgz` |
+| `-o`, `--output FILE` | Archive to write. The ending picks the format: `.zip`, `.tar.gz` or `.tgz`. Default: the schema's name with `.zip` instead of its ending, in the current folder |
 | `-b`, `--base DIR` | Folder that becomes the top of the archive |
 | `--tree` | Keep the folders and fix paths that would break (default) |
 | `--exact` | Keep the folders and never change a file |

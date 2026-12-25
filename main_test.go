@@ -26,7 +26,6 @@ func TestRun(t *testing.T) {
 		{"empty base", []string{"a.xsd", "--base="}, exitUsage, "", "starch: --base needs a value"},
 		{"no schema", []string{"-o", "a.zip"}, exitUsage, "", "starch: no schema given"},
 		{"two schemas", []string{"a.xsd", "b.xsd", "-o", "a.zip"}, exitUsage, "", "starch: only one schema can be given"},
-		{"no archive", []string{"a.xsd"}, exitUsage, "", "starch: no archive given"},
 		{"other archive type", []string{"a.xsd", "-o", "a.rar"}, exitUsage, "", `starch: the archive "a.rar" must end in .zip, .tar.gz or .tgz`},
 		{"plain tar", []string{"a.xsd", "-o", "a.tar"}, exitUsage, "", `starch: the archive "a.tar" must end in`},
 		{"two modes", []string{"a.xsd", "-o", "a.zip", "--flat", "--tree"}, exitUsage, "", "starch: --flat and --tree cannot be combined"},

@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/siba-dev/starch/internal/archive"
@@ -103,8 +104,12 @@ func parseOptions(args []string) (options, error) {
 		return o, errors.New("no schema given")
 	case len(schemas) > 1:
 		return o, fmt.Errorf("only one schema can be given, not %d", len(schemas))
-	case o.output == "":
-		return o, errors.New("no archive given, use -o FILE")
+	}
+	o.schema = schemas[0]
+	if o.output == "" {
+		o.output = defaultOutput(o.schema)
+	}
+	switch {
 	case !archive.Supported(o.output):
 		return o, fmt.Errorf("the archive %q must end in .zip, .tar.gz or .tgz", o.output)
 	case o.mode == modeFlat && o.base != "":
@@ -112,6 +117,15 @@ func parseOptions(args []string) (options, error) {
 	case o.mode == "":
 		o.mode = modeTree
 	}
-	o.schema = schemas[0]
 	return o, nil
+}
+
+// defaultOutput names a zip archive in the current folder after the schema,
+// with .zip instead of its ending.
+func defaultOutput(schema string) string {
+	name := filepath.Base(schema)
+	if stem := strings.TrimSuffix(name, filepath.Ext(name)); stem != "" {
+		name = stem
+	}
+	return name + ".zip"
 }

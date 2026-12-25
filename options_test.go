@@ -23,3 +23,19 @@ func TestParseOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultOutput(t *testing.T) {
+	for schema, want := range map[string]string{
+		"order.xsd":           "order.zip",
+		"orders/v1/Order.XSD": "Order.zip",
+		"../order.v2.xsd":     "order.v2.zip",
+		"order.xml":           "order.zip",
+		"order.v2":            "order.zip",
+		"order":               "order.zip",
+		".xsd":                ".xsd.zip",
+	} {
+		if o, err := parseOptions([]string{schema}); err != nil || o.output != want {
+			t.Errorf("parseOptions(%q): output = %q, %v, want %q", schema, o.output, err, want)
+		}
+	}
+}

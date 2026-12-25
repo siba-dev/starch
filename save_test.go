@@ -479,3 +479,15 @@ func TestFocused(t *testing.T) {
 	starch(t, exitFailed, "includes", "--focused", "-o", "includes.zip")
 	checkMissing(t, "includes.zip")
 }
+
+func TestDefaultArchive(t *testing.T) {
+	inFolder(t, map[string]string{"orders/order.xsd": xsd()})
+	starch(t, exitOK, "orders/order.xsd")
+	checkFiles(t, unpack(t, "order.zip"), map[string]string{"order.xsd": xsd()})
+	checkMissing(t, "orders/order.zip")
+
+	stderr := starch(t, exitFailed, "orders/order.xsd")
+	if want := "starch: order.zip already exists, use --force to replace it\n"; stderr != want {
+		t.Errorf("stderr = %q, want %q", stderr, want)
+	}
+}

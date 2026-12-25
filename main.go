@@ -25,10 +25,12 @@ const usage = `starch (schema-to-archive) saves an XSD file and the local files 
 in one archive.
 
 Usage:
-  starch SCHEMA -o FILE [options]
+  starch SCHEMA [options]
 
 Options:
-  -o, --output FILE   archive to write, ending in .zip, .tar.gz or .tgz (required)
+  -o, --output FILE   archive to write, ending in .zip, .tar.gz or .tgz
+                      (default: the schema's name with .zip instead of its
+                      ending, in the current folder)
   -b, --base DIR      folder that becomes the top of the archive
                       (default: the deepest folder that contains all files);
                       not allowed with --flat

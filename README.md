@@ -10,12 +10,13 @@ starch (schema-to-archive) takes an XSD file, follows its references to other lo
 ## Usage
 
 ```
-starch order.xsd -o order.zip
+starch order.xsd                 # writes order.zip
+starch order.xsd -o out.tar.gz
 ```
 
 | Option | Meaning |
 |---|---|
-| `-o`, `--output FILE` | Archive to write, ending in `.zip`, `.tar.gz` or `.tgz` (required) |
+| `-o`, `--output FILE` | Archive to write, ending in `.zip`, `.tar.gz` or `.tgz` (default: the schema's name with `.zip` instead of its ending, in the current folder) |
 | `-b`, `--base DIR` | Folder that becomes the top of the archive (default: the deepest folder that contains all files). Not allowed with `--flat` |
 | `--tree` | Keep the folders and fix paths that would break (default) |
 | `--exact` | Keep the folders and never change a file |
