@@ -204,6 +204,41 @@ func TestTreeRewritesBrokenPaths(t *testing.T) {
 	checkReferences(t, got)
 }
 
+// On Windows, backslashes work in the schemas and on the command line, and the
+// archive has none.
+func TestWindowsPaths(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("needs Windows")
+	}
+	dir := inFolder(t, map[string]string{"project/common/types.xsd": xsd()})
+	if err := os.Mkdir(`project\orders`, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	types := dir + `\project\common\types.xsd` // such as C:\folder\project\common\types.xsd
+	order := xsd(
+		types,
+		strings.TrimPrefix(types, filepath.VolumeName(types)), // on the same drive
+		"file:///"+types,
+		`..\common\types.xsd`,
+		`..\common/types.xsd`,
+	)
+	if err := os.WriteFile(`project\orders\order.xsd`, []byte(order), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	const fixed = "../common/types.xsd"
+	want := map[string]string{
+		"orders/order.xsd": xsd(fixed, fixed, fixed, fixed, fixed),
+		"common/types.xsd": xsd(),
+	}
+	if err := os.Mkdir("out", 0o777); err != nil {
+		t.Fatal(err)
+	}
+	starch(t, exitOK, `project\orders\order.xsd`, "--base", `.\project\`, "-o", `out\relative.zip`)
+	checkFiles(t, unpack(t, "out/relative.zip"), want)
+	starch(t, exitOK, dir+`\project\orders\order.xsd`, "--base", dir+`\project`, "-o", dir+`\out\absolute.zip`)
+	checkFiles(t, unpack(t, "out/absolute.zip"), want)
+}
+
 // Where the file system ignores case, a file is stored once under its name on
 // disk, and references with another spelling are fixed.
 func TestTreeIgnoredCase(t *testing.T) {
