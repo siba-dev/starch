@@ -25,13 +25,21 @@ const usage = `starch (schema-to-archive) saves an XSD file and the local files 
 in one archive.
 
 Usage:
-  starch SCHEMA -o FILE [options]
+  starch SCHEMA [options]
 
 Options:
-  -o, --output FILE   archive to write, ending in .zip (required)
+  -o, --output FILE   archive to write, exactly as named here (default: named
+                      after the schema and the format, in the current folder)
+      --format FORMAT zip (default) or tar.gz; the name given with -o does not
+                      change the format
   -b, --base DIR      folder that becomes the top of the archive
-                      (default: the deepest folder that contains all files)
+                      (default: the deepest folder that contains all files);
+                      not allowed with --flat
       --tree          keep the folders and fix paths that would break (default)
+      --exact         keep the folders and never change a file
+      --flat          put all files in one folder
+      --focused       put the main schema at the top and everything else in
+                      includes/
       --allow-missing write the archive even if referenced files are missing
       --force         replace an existing archive
       --version       show the version
@@ -88,16 +96,8 @@ func save(o options, p printer) (count int, ok bool) {
 		return 0, false
 	}
 
-	base, err := baseFolder(o.base, collected.Files)
-	if err != nil {
-		p.print("", err)
-		return 0, false
-	}
-	names, outside := layout.Tree(collected.Files, base)
-	for _, f := range outside {
-		p.print("", fmt.Sprintf("%s: outside the base folder %s", display(f.Path), o.base))
-	}
-	if len(outside) > 0 {
+	names, ok := place(o, collected.Files, p)
+	if !ok {
 		return 0, false
 	}
 
@@ -110,11 +110,66 @@ func save(o options, p printer) (count int, ok bool) {
 		}
 		entries = append(entries, archive.Entry{Name: names[f], Data: data})
 	}
-	if err := archive.Write(o.output, entries, o.force); err != nil {
+	if err := archive.Write(o.output, o.format, entries, o.force); err != nil {
 		p.print("", err)
 		return 0, false
 	}
 	return len(entries), true
+}
+
+// place decides the files' names in the archive. If it fails, it has printed why.
+func place(o options, files []*collect.File, p printer) (names layout.Names, ok bool) {
+	if o.mode == modeFlat {
+		return layout.Flat(files), true
+	}
+
+	main, inFolders := files[0], files
+	if o.mode == modeFocused && o.base == "" && len(files) > 1 {
+		inFolders = files[1:] // the main schema does not affect the others' folders
+	}
+	base, err := baseFolder(o.base, inFolders)
+	if err != nil {
+		p.print("", err)
+		return nil, false
+	}
+	names, outside := layout.Tree(inFolders, base)
+	for _, f := range outside {
+		p.print("", fmt.Sprintf("%s: outside the base folder %s", display(f.Path), o.base))
+	}
+	if len(outside) > 0 {
+		return nil, false
+	}
+
+	switch o.mode {
+	case modeFocused:
+		if names, err = layout.Focused(names, main); err != nil {
+			p.print("", err)
+			return nil, false
+		}
+	case modeExact:
+		if broken := brokenPaths(files, names); len(broken) > 0 {
+			p.problems("", broken)
+			p.print("", "--exact never changes a path, use --tree or --flat to fix them")
+			return nil, false
+		}
+	}
+	return names, true
+}
+
+// brokenPaths lists the references that would not lead to their file in the
+// archive.
+func brokenPaths(files []*collect.File, names layout.Names) []collect.Problem {
+	var broken []collect.Problem
+	for _, f := range files {
+		locations := names.Locations(f)
+		for i, ref := range f.Schema.References() {
+			if _, ok := locations[i]; ok {
+				broken = append(broken, collect.Problem{Path: f.Path, Line: ref.Line,
+					Text: fmt.Sprintf("%s would break after unpacking", ref.Location)})
+			}
+		}
+	}
+	return broken
 }
 
 // baseFolder returns the folder given with --base, or the deepest one that

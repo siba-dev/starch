@@ -3,7 +3,19 @@ package main
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
+
+	"github.com/siba-dev/starch/internal/archive"
+)
+
+// The modes, named by their flags.
+const (
+	modeTree    = "--tree" // the default
+	modeExact   = "--exact"
+	modeFlat    = "--flat"
+	modeFocused = "--focused"
 )
 
 // options is a parsed command line.
@@ -11,7 +23,9 @@ type options struct {
 	help, version bool
 	schema        string
 	output        string
+	format        archive.Format
 	base          string
+	mode          string
 	allowMissing  bool
 	force         bool
 }
@@ -21,6 +35,7 @@ type options struct {
 func parseOptions(args []string) (options, error) {
 	var o options
 	var schemas []string
+	format := string(archive.Zip)
 	total := len(args)
 	for len(args) > 0 {
 		arg := args[0]
@@ -49,10 +64,16 @@ func parseOptions(args []string) (options, error) {
 			flag = &o.version
 		case "-o", "--output":
 			text = &o.output
+		case "--format":
+			text = &format
 		case "-b", "--base":
 			text = &o.base
-		case "--tree":
-			flag = new(bool) // the default
+		case modeTree, modeExact, modeFlat, modeFocused:
+			if o.mode != "" && o.mode != name {
+				return o, fmt.Errorf("%s and %s cannot be combined", o.mode, name)
+			}
+			o.mode = name
+			flag = new(bool) // only to refuse a value
 		case "--allow-missing":
 			flag = &o.allowMissing
 		case "--force":
@@ -88,11 +109,31 @@ func parseOptions(args []string) (options, error) {
 		return o, errors.New("no schema given")
 	case len(schemas) > 1:
 		return o, fmt.Errorf("only one schema can be given, not %d", len(schemas))
-	case o.output == "":
-		return o, errors.New("no archive given, use -o FILE")
-	case !strings.HasSuffix(strings.ToLower(o.output), ".zip"):
-		return o, fmt.Errorf("the archive %q must end in .zip", o.output)
 	}
 	o.schema = schemas[0]
+	o.format = archive.Format(strings.ToLower(format))
+	switch {
+	case o.format != archive.Zip && o.format != archive.TarGz:
+		return o, fmt.Errorf("unknown format %q, use zip or tar.gz", format)
+	case o.output != "" && os.IsPathSeparator(o.output[len(o.output)-1]):
+		return o, fmt.Errorf("the archive %q is a folder, not a file name", o.output)
+	case o.mode == modeFlat && o.base != "":
+		return o, errors.New("--base cannot be combined with --flat, which keeps no folders")
+	case o.mode == "":
+		o.mode = modeTree
+	}
+	if o.output == "" {
+		o.output = defaultOutput(o.schema, o.format)
+	}
 	return o, nil
+}
+
+// defaultOutput names the archive after the schema, in the current folder, with
+// the format as its extension.
+func defaultOutput(schema string, format archive.Format) string {
+	name := filepath.Base(schema)
+	if stem := strings.TrimSuffix(name, filepath.Ext(name)); stem != "" {
+		name = stem
+	}
+	return name + "." + string(format)
 }

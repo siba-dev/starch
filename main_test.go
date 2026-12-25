@@ -26,8 +26,11 @@ func TestRun(t *testing.T) {
 		{"empty base", []string{"a.xsd", "--base="}, exitUsage, "", "starch: --base needs a value"},
 		{"no schema", []string{"-o", "a.zip"}, exitUsage, "", "starch: no schema given"},
 		{"two schemas", []string{"a.xsd", "b.xsd", "-o", "a.zip"}, exitUsage, "", "starch: only one schema can be given"},
-		{"no archive", []string{"a.xsd"}, exitUsage, "", "starch: no archive given"},
-		{"other archive type", []string{"a.xsd", "-o", "a.rar"}, exitUsage, "", `starch: the archive "a.rar" must end in .zip`},
+		{"unknown format", []string{"a.xsd", "--format", "rar"}, exitUsage, "", `starch: unknown format "rar", use zip or tar.gz`},
+		{"folder as archive", []string{"a.xsd", "-o", "out/"}, exitUsage, "", `starch: the archive "out/" is a folder`},
+		{"two modes", []string{"a.xsd", "-o", "a.zip", "--flat", "--tree"}, exitUsage, "", "starch: --flat and --tree cannot be combined"},
+		{"value for a mode", []string{"a.xsd", "-o", "a.zip", "--flat=yes"}, exitUsage, "", "starch: --flat takes no value"},
+		{"flat with a base", []string{"a.xsd", "-o", "a.zip", "-b", ".", "--flat"}, exitUsage, "", "starch: --base cannot be combined with --flat"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
