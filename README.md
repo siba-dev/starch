@@ -5,7 +5,17 @@ starch (schema-to-archive) takes an XSD file, follows its references to other lo
 - Runs on Windows, Linux and macOS.
 - One self-contained binary per OS, no runtime to install.
 
-> **Status:** early. The [design doc](docs/design/first-version.md) describes the first version, and the [roadmap](docs/roadmap.md) shows what is built.
+## Download
+
+Download the binary for your system from the [releases page](https://github.com/siba-dev/starch/releases). `darwin` in a file name means macOS. `checksums.txt` lists the SHA-256 checksum of each binary.
+
+On Linux and macOS, make the file executable first:
+
+```
+chmod +x starch_0.1.0_linux_amd64
+```
+
+The binaries are not signed, so macOS and Windows may warn when you open a downloaded one.
 
 ## Usage
 

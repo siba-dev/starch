@@ -1,7 +1,5 @@
 # Roadmap
 
-The first version, `v0.1.0` ([design](design/first-version.md)), one PR per step:
+The first version, `v0.1.0` ([design](design/first-version.md)), is released.
 
-1. GoReleaser and the first release, `v0.1.0`.
-
-Done: repo setup (Go module, MIT License, CI, Dependabot and docs); collecting files, `tree` mode and `--base`, with zip output; `exact`, `flat` and `focused` modes, and tar.gz output.
+Done: repo setup (Go module, MIT License, CI, Dependabot and docs); collecting files, `tree` mode and `--base`, with zip output; `exact`, `flat` and `focused` modes, and tar.gz output; GoReleaser and the first release, `v0.1.0`.
